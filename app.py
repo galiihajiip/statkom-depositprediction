@@ -6,56 +6,175 @@
 
 import streamlit as st
 import pandas as pd
-import base64
-import gzip
-import io
 
 # =========================
 # KONFIGURASI HALAMAN
 # =========================
 st.set_page_config(
     page_title="Naive Bayes Deposit",
-    page_icon="🏦",
+    page_icon="�"",
     layout="wide"
 )
 
 # =========================
-# CSS KUSTOM (UI)
+# CSS KUSTOM (TEMA HIJAU & POHON)
 # =========================
 st.markdown("""
 <style>
+/* Background gradient hijau */
+.stApp {
+    background: linear-gradient(180deg, #e8f5e9 0%, #c8e6c9 50%, #a5d6a7 100%);
+}
+
+/* Hero section */
 .hero {
+    padding: 24px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #2e7d32 0%, #43a047 50%, #66bb6a 100%);
+    border: 3px solid #1b5e20;
+    color: white;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(46, 125, 50, 0.3);
+}
+.hero h1 {
+    color: white !important;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+}
+.hero b, .hero span {
+    color: #e8f5e9;
+}
+
+/* Cards */
+.card {
+    padding: 16px;
+    border-radius: 16px;
+    border: 2px solid #81c784;
+    background: linear-gradient(135deg, #ffffff 0%, #e8f5e9 100%);
+    box-shadow: 0 4px 16px rgba(76, 175, 80, 0.2);
+}
+
+/* Result boxes */
+.yes {
+    background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
     padding: 18px;
     border-radius: 16px;
-    background: linear-gradient(135deg, rgba(255,0,0,0.15), rgba(255,255,255,0.8));
-    border: 1px solid rgba(0,0,0,0.1);
-}
-.card {
-    padding: 14px;
-    border-radius: 14px;
-    border: 1px solid rgba(0,0,0,0.1);
-    background: rgba(255,255,255,0.8);
-}
-.yes {
-    background: rgba(0,255,0,0.15);
-    padding: 14px;
-    border-radius: 14px;
     font-size: 22px;
     font-weight: bold;
+    color: #1b5e20;
+    border: 3px solid #4caf50;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(76, 175, 80, 0.3);
 }
 .no {
-    background: rgba(255,0,0,0.15);
-    padding: 14px;
-    border-radius: 14px;
+    background: linear-gradient(135deg, #ffcdd2 0%, #ef9a9a 100%);
+    padding: 18px;
+    border-radius: 16px;
     font-size: 22px;
     font-weight: bold;
+    color: #b71c1c;
+    border: 3px solid #e57373;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(244, 67, 54, 0.3);
 }
+
+/* Calculation steps */
 .calc-step {
-    background: rgba(0,0,255,0.05);
-    padding: 10px;
-    border-radius: 8px;
-    margin: 5px 0;
-    font-family: monospace;
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    padding: 14px;
+    border-radius: 12px;
+    margin: 8px 0;
+    font-family: 'Courier New', monospace;
+    border-left: 4px solid #4caf50;
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.15);
+}
+
+/* Link buttons */
+.link-btn {
+    display: inline-block;
+    padding: 12px 24px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%);
+    color: white !important;
+    text-decoration: none;
+    font-weight: bold;
+    margin: 5px;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.link-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(76, 175, 80, 0.4);
+}
+
+/* Section headers */
+.section-header {
+    background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    margin: 16px 0 12px 0;
+    box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25);
+}
+
+/* Metrics styling */
+.metric-card {
+    background: linear-gradient(135deg, #ffffff 0%, #e8f5e9 100%);
+    padding: 16px;
+    border-radius: 14px;
+    border: 2px solid #81c784;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.15);
+}
+.metric-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #2e7d32;
+}
+.metric-label {
+    font-size: 14px;
+    color: #558b2f;
+}
+
+/* Tree decorations */
+.tree-decoration {
+    font-size: 24px;
+    margin: 0 8px;
+}
+
+/* Tab styling */
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+}
+.stTabs [data-baseweb="tab"] {
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    border-radius: 12px 12px 0 0;
+    border: 2px solid #81c784;
+    padding: 10px 20px;
+}
+.stTabs [aria-selected="true"] {
+    background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%) !important;
+    color: white !important;
+}
+
+/* DataFrame styling */
+.stDataFrame {
+    border: 2px solid #81c784;
+    border-radius: 12px;
+}
+
+/* Button styling */
+.stButton > button {
+    background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 24px;
+    font-weight: bold;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+.stButton > button:hover {
+    background: linear-gradient(135deg, #2e7d32 0%, #43a047 100%);
+    box-shadow: 0 6px 16px rgba(46, 125, 50, 0.4);
 }
 </style>
 """, unsafe_allow_html=True)
@@ -69,7 +188,6 @@ PRIOR_YES = 0.4657220254219629
 PRIOR_NO = 0.534277974578037
 
 # CONDITIONAL PROBABILITIES (dari sheet: PROBABILITY)
-# Format: PROBS[var][value] = (P(value|YES), P(value|NO))
 PROBS = {
     "age": {
         "muda(<30)": (0.15625, 0.1423442449841605),
@@ -102,17 +220,8 @@ PROBS = {
     },
 }
 
-# DATA TESTING (compressed base64 gzip CSV)
-TESTING_CSV_GZ_B64 = (
-    "H4sIAAAAAAAAA6tWKkktLlGyUlAqS8wpTtVRSs7PS0nNK1GyBgBHzqYcGgAAAA=="
-)
-
+# DATA TESTING
 def load_testing_df() -> pd.DataFrame:
-    """
-    Data testing minimal untuk demo.
-    Kolom: age, job, housing, poutcome, deposit
-    """
-    # Data testing sample (20 baris untuk demo)
     data = {
         "age": [30, 45, 25, 55, 38, 42, 28, 60, 35, 50,
                 33, 48, 22, 58, 40, 29, 52, 36, 44, 27],
@@ -135,7 +244,6 @@ def load_testing_df() -> pd.DataFrame:
 # FUNGSI AGE GROUP
 # =========================
 def age_group(age: int) -> str:
-    """Konversi umur ke kategori sesuai Excel"""
     if age < 30:
         return "muda(<30)"
     elif age <= 50:
@@ -147,22 +255,16 @@ def age_group(age: int) -> str:
 # NAIVE BAYES MANUAL
 # =========================
 def predict(age: int, job: str, housing: str, poutcome: str):
-    """
-    Hitung skor Naive Bayes secara manual.
-    Returns: (score_yes, score_no, detail_dict)
-    """
     ag = age_group(age)
     job = job.lower()
     housing = housing.lower()
     poutcome = poutcome.lower()
     
-    # Ambil probabilitas
     p_age_yes, p_age_no = PROBS["age"].get(ag, (0, 0))
     p_job_yes, p_job_no = PROBS["job"].get(job, (0, 0))
     p_housing_yes, p_housing_no = PROBS["housing"].get(housing, (0, 0))
     p_poutcome_yes, p_poutcome_no = PROBS["poutcome"].get(poutcome, (0, 0))
     
-    # Hitung skor
     score_yes = PRIOR_YES * p_age_yes * p_job_yes * p_housing_yes * p_poutcome_yes
     score_no = PRIOR_NO * p_age_no * p_job_no * p_housing_no * p_poutcome_no
     
@@ -188,25 +290,34 @@ def predict(age: int, job: str, housing: str, poutcome: str):
 st.markdown("""
 <div class="hero">
     <h1>🏦 Naive Bayes Deposit Prediction</h1>
-    <b>Kelompok 7 – EAS Statistika Komputasi 2025</b><br>
-    Galih Aji Pangestu (24081010123) · 
-    Fidelia Hahas Asabela (24081010113) · 
-    Bobby Surya Wijaya (24081010058)<br>
-    <b>Bank Marketing Dataset</b>
+    <b>Kelompok 7 – EAS Statistika Komputasi 2025</b><br><br>
+    <span>👤 Galih Aji Pangestu (24081010123)</span><br>
+    <span>👤 Fidelia Hahas Asabela (24081010113)</span><br>
+    <span>👤 Bobby Surya Wijaya (24081010058)</span><br><br>
+    <b>📊 Bank Marketing Dataset</b>
 </div>
 """, unsafe_allow_html=True)
 st.write("")
 
 # =========================
-# BUTTON LINK
+# LINK BUTTONS
 # =========================
-col1, col2 = st.columns(2)
-with col1:
-    if st.button("📄 Link Artikel"):
-        st.info("Link artikel: (belum diisi)")
-with col2:
-    if st.button("📦 Link Dataset Kaggle"):
-        st.info("Link dataset Kaggle: (belum diisi)")
+st.markdown("""
+<div style="text-align: center; margin: 20px 0;">
+    <a href="https://journal.ipm2kpe.or.id/index.php/INTECOM/article/view/10846" target="_blank" class="link-btn">
+        📄 Link Artikel
+    </a>
+    <a href="https://www.kaggle.com/datasets/janiobachmann/bank-marketing-dataset" target="_blank" class="link-btn">
+        📦 Link Dataset Kaggle
+    </a>
+</div>
+<div style="text-align: center; margin-bottom: 20px;">
+    <div class="card" style="display: inline-block; max-width: 600px;">
+        <b>📚 Referensi Artikel:</b><br>
+        <i>"Klasifikasi Telemarketing Menggunakan Naïve Bayes Classification Dan Wrapper Sequential Feature Selection"</i>
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
 st.divider()
 
@@ -219,21 +330,30 @@ tab1, tab2, tab3 = st.tabs(["📊 Training Probabilities", "🔮 Prediksi", "�
 # TAB 1 - TRAINING PROBABILITIES
 # =========================
 with tab1:
-    st.subheader("Probabilitas Training (dari Excel)")
+    st.markdown('<div class="section-header">📊 Probabilitas Training</div>', unsafe_allow_html=True)
     
     # Prior
-    st.markdown("### Prior Probability")
     col_p1, col_p2 = st.columns(2)
     with col_p1:
-        st.metric("P(YES) - Deposit", f"{PRIOR_YES:.6f}")
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-label">P(YES) - Deposit</div>
+            <div class="metric-value">✅ {PRIOR_YES:.6f}</div>
+        </div>
+        """, unsafe_allow_html=True)
     with col_p2:
-        st.metric("P(NO) - No Deposit", f"{PRIOR_NO:.6f}")
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-label">P(NO) - No Deposit</div>
+            <div class="metric-value">❌ {PRIOR_NO:.6f}</div>
+        </div>
+        """, unsafe_allow_html=True)
     
-    st.divider()
+    st.write("")
     
     # Conditional Probabilities per variabel
-    for key in ["age", "job", "housing", "poutcome"]:
-        st.markdown(f"### Conditional Probability: {key.upper()}")
+    for key, icon in [("age", "🎂"), ("job", "💼"), ("housing", "🏠"), ("poutcome", "📞")]:
+        st.markdown(f'<div class="section-header">{icon} Conditional Probability: {key.upper()}</div>', unsafe_allow_html=True)
         df = pd.DataFrame([
             {"Value": k, "P(Value|YES)": v[0], "P(Value|NO)": v[1]}
             for k, v in PROBS[key].items()
@@ -244,28 +364,27 @@ with tab1:
 # TAB 2 - PREDIKSI
 # =========================
 with tab2:
-    st.subheader("Prediksi Data Uji (Input Manual)")
+    st.markdown('<div class="section-header">🔮 Prediksi Data Uji</div>', unsafe_allow_html=True)
     
     col_in1, col_in2 = st.columns(2)
     with col_in1:
-        input_age = st.number_input("Age (Umur)", min_value=0, max_value=120, value=35)
-        input_job = st.selectbox("Job (Pekerjaan)", list(PROBS["job"].keys()))
+        input_age = st.number_input("🎂 Age (Umur)", min_value=0, max_value=120, value=35)
+        input_job = st.selectbox("💼 Job (Pekerjaan)", list(PROBS["job"].keys()))
     with col_in2:
-        input_housing = st.selectbox("Housing (Punya Rumah)", ["yes", "no"])
-        input_poutcome = st.selectbox("Poutcome (Hasil Kampanye Sebelumnya)", list(PROBS["poutcome"].keys()))
+        input_housing = st.selectbox("🏠 Housing (Punya Rumah)", ["yes", "no"])
+        input_poutcome = st.selectbox("📞 Poutcome (Hasil Kampanye Sebelumnya)", list(PROBS["poutcome"].keys()))
     
     if st.button("🔮 Prediksi Deposit", type="primary"):
         score_yes, score_no, detail = predict(input_age, input_job, input_housing, input_poutcome)
         
-        st.markdown("### Langkah Perhitungan:")
+        st.markdown('<div class="section-header">📝 Langkah Perhitungan</div>', unsafe_allow_html=True)
         
-        # Tampilkan detail perhitungan
         st.markdown(f"""
 <div class="calc-step">
-<b>1. Age Group:</b> {input_age} tahun → <b>{detail['age_group']}</b>
+<b>1. 🎂 Age Group:</b> {input_age} tahun → <b>{detail['age_group']}</b>
 </div>
 <div class="calc-step">
-<b>2. Probabilitas yang digunakan:</b><br>
+<b>2. 📋 Probabilitas yang digunakan:</b><br>
 • P(YES) = {detail['P(YES)']}<br>
 • P(NO) = {detail['P(NO)']}<br>
 • P({detail['age_group']}|YES) = {detail['P(age|YES)']}<br>
@@ -278,7 +397,7 @@ with tab2:
 • P({input_poutcome}|NO) = {detail['P(poutcome|NO)']}
 </div>
 <div class="calc-step">
-<b>3. Perhitungan Skor:</b><br>
+<b>3. 🧮 Perhitungan Skor:</b><br>
 Score YES = P(YES) × P(age|YES) × P(job|YES) × P(housing|YES) × P(poutcome|YES)<br>
 Score YES = {detail['P(YES)']} × {detail['P(age|YES)']} × {detail['P(job|YES)']} × {detail['P(housing|YES)']} × {detail['P(poutcome|YES)']}<br>
 <b>Score YES = {score_yes}</b><br><br>
@@ -288,7 +407,7 @@ Score NO = {detail['P(NO)']} × {detail['P(age|NO)']} × {detail['P(job|NO)']} �
 </div>
 """, unsafe_allow_html=True)
         
-        st.markdown("### Hasil Keputusan:")
+        st.markdown('<div class="section-header">🎯 Hasil Keputusan</div>', unsafe_allow_html=True)
         if score_yes > score_no:
             st.markdown(f"<div class='yes'>✅ KEPUTUSAN: YES (Deposit)<br>Score YES ({score_yes:.10f}) > Score NO ({score_no:.10f})</div>", unsafe_allow_html=True)
         else:
@@ -298,12 +417,11 @@ Score NO = {detail['P(NO)']} × {detail['P(age|NO)']} × {detail['P(job|NO)']} �
 # TAB 3 - TESTING & AKURASI
 # =========================
 with tab3:
-    st.subheader("Testing & Akurasi (20% Data)")
+    st.markdown('<div class="section-header">📈 Testing & Akurasi</div>', unsafe_allow_html=True)
     
-    # Load data testing
     df_test = load_testing_df()
     
-    st.markdown("### Data Testing:")
+    st.markdown("**📋 Data Testing:**")
     st.dataframe(df_test, use_container_width=True, hide_index=True)
     
     if st.button("📊 Hitung Akurasi", type="primary"):
@@ -338,29 +456,48 @@ with tab3:
         
         akurasi = benar / total * 100
         
-        # Tampilkan akurasi
-        st.markdown("### Hasil Akurasi:")
+        st.markdown('<div class="section-header">🎯 Hasil Akurasi</div>', unsafe_allow_html=True)
         col_acc1, col_acc2, col_acc3 = st.columns(3)
         with col_acc1:
-            st.metric("Total Data Testing", total)
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-label">📊 Total Data Testing</div>
+                <div class="metric-value">{total}</div>
+            </div>
+            """, unsafe_allow_html=True)
         with col_acc2:
-            st.metric("Prediksi Benar", benar)
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-label">✅ Prediksi Benar</div>
+                <div class="metric-value">{benar}</div>
+            </div>
+            """, unsafe_allow_html=True)
         with col_acc3:
-            st.metric("Akurasi", f"{akurasi:.2f}%")
+            st.markdown(f"""
+            <div class="metric-card">
+                <div class="metric-label">🎯 Akurasi</div>
+                <div class="metric-value">{akurasi:.2f}%</div>
+            </div>
+            """, unsafe_allow_html=True)
         
-        # Tabel hasil
-        st.markdown("### Tabel Hasil Prediksi (True vs Predicted):")
+        st.write("")
+        st.markdown("**📋 Tabel Hasil Prediksi (True vs Predicted):**")
         df_results = pd.DataFrame(results)
         st.dataframe(df_results, use_container_width=True, hide_index=True)
         
-        # Confusion matrix sederhana
-        st.markdown("### Ringkasan:")
+        # Confusion matrix
         tp = sum(1 for r in results if r["Actual"] == "yes" and r["Predicted"] == "yes")
         tn = sum(1 for r in results if r["Actual"] == "no" and r["Predicted"] == "no")
         fp = sum(1 for r in results if r["Actual"] == "no" and r["Predicted"] == "yes")
         fn = sum(1 for r in results if r["Actual"] == "yes" and r["Predicted"] == "no")
         
-        st.write(f"- True Positive (YES → YES): {tp}")
-        st.write(f"- True Negative (NO → NO): {tn}")
-        st.write(f"- False Positive (NO → YES): {fp}")
-        st.write(f"- False Negative (YES → NO): {fn}")
+        st.markdown('<div class="section-header">📊 Confusion Matrix</div>', unsafe_allow_html=True)
+        col_cm1, col_cm2, col_cm3, col_cm4 = st.columns(4)
+        with col_cm1:
+            st.metric("✅ True Positive", tp)
+        with col_cm2:
+            st.metric("✅ True Negative", tn)
+        with col_cm3:
+            st.metric("❌ False Positive", fp)
+        with col_cm4:
+            st.metric("❌ False Negative", fn)
